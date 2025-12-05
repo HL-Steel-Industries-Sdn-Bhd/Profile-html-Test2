@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>员工个人档案 - Profile</title>
+<style>
+  :root{
+    /* 马卡龙色系主色，方便一处修改主题 */
+    --bg:#F8F4FF;
+    --card:#FFFFFF;
+    --accent:#A8D5E2; /* 浅蓝 / mint */
+    --accent-2:#F7C6D9; /* 粉 */
+    --muted:#8b8b9a;
+    --primary-text:#2b2b2f;
+    --shadow: 0 8px 18px rgba(43,43,47,0.08);
+    --radius:16px;
+  }
+  /* reset */
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter, "PingFang SC", "Noto Sans CJK SC", Helvetica, Arial; background: linear-gradient(180deg,var(--bg), #FFF); color:var(--primary-text);}
+  a{color:inherit;text-decoration:none}
+
+  /* container */
+  .wrap{max-width:1200px;margin:20px auto;padding:18px;display:flex;flex-direction:column;gap:18px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+
+  /* marquee */
+  .marquee{overflow:hidden;white-space:nowrap;background:linear-gradient(90deg, rgba(0,0,0,0.03), rgba(0,0,0,0.01));padding:10px;border-radius:10px}
+  .marquee p{display:inline-block;padding-left:100%;animation:scroll 18s linear infinite;font-weight:600;color:var(--muted)}
+  @keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+
+  /* profile top */
+  .top{display:flex;gap:12px;align-items:center;justify-content:center}
+  .logo{width:96px;height:96px;border-radius:12px;flex:0 0 96px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .logo img{width:100%;height:100%;object-fit:cover}
+  .user{display:flex;gap:12px;align-items:center}
+  .avatar{width:120px;height:120px;border-radius:20px;overflow:hidden;flex:0 0 120px}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .meta{min-width:220px}
+  .meta h1{margin:0;font-size:28px;letter-spacing:0.4px}
+  .meta p{margin:6px 0;color:var(--muted)}
+
+  /* two-blocks E & F */
+  .two-col{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{flex:1 1 220px;background:linear-gradient(180deg,var(--accent),var(--card));padding:16px;border-radius:12px;text-align:center}
+  .stat h3{margin:4px 0;color:var(--muted);font-weight:600}
+  .stat p{margin:0;font-size:20px;font-weight:800}
+
+  /* buttons grid */
+  .btn-grid{display:grid;gap:10px}
+  .btn{padding:12px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--accent-2),var(--accent));cursor:pointer;font-weight:700}
+  .btn.secondary{background:transparent;border:2px dashed rgba(0,0,0,0.06);font-weight:600}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+
+  /* layout specifics for portrait and landscape */
+  @media (orientation:portrait){
+    /* 竖屏：A在上，中间 B C 一左一右，接着D横跨，E F左右，之后成对按钮 */
+    .wrap{max-width:480px}
+    .top{flex-direction:column;align-items:center}
+    .user{flex-direction:row;align-items:center}
+    .meta h1{font-size:26px}
+    .two-col{flex-direction:row;justify-content:space-between}
+    .btn-grid{grid-template-columns: repeat(2, 1fr)}
+  }
+  @media (orientation:landscape){
+    /* 横屏：B C A E F 在一行（我们把结构微调为列），D 横跨，所有按钮平均分配 */
+    .wrap{max-width:1200px;padding:28px}
+    .top{flex-direction:row;align-items:center;justify-content:space-between}
+    .user{flex-direction:row}
+    .logo{order:3}
+    .avatar{order:1}
+    .meta{order:2}
+    .two-col{flex-direction:row}
+    .btn-grid{grid-template-columns: repeat(4, 1fr)}
+  }
+
+  /* small tweaks */
+  .link{font-size:13px;color:var(--muted)}
+  .small{font-size:13px;color:var(--muted)}
+  footer{font-size:12px;color:var(--muted);text-align:center;padding:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!--
+    ==========  可修改区 start  ==========
+    说明：为方便你为 30 个员工复制修改，只需修改这里的变量（名字、部门、职位、图片、GAS WEB APP URL）
+    保存后把这个文件另存为 profile_[name].html 并放到各员工对应的 repo 即可
+  -->
+  <script>
+    // ** 修改这里 **
+    const PROFILE = {
+      NAME: "Albert",                 // 员工名字（必改）
+      DEPARTMENT: "Production",       // 部门（必改）
+      POSITION: "Assistant Supervisor", // 职位（必改）
+      GAS_WEBAPP_URL: "https://script.google.com/macros/s/YOUR_GAS_DEPLOY_ID/exec", 
+        /* 把上面替换为你的 GAS Web App URL（必须）。当页面载入时，会用 <form> 提交到这个 URL 获取该员工的 Total / Remaining 数据。
+           GAS 必须根据 POST 的 name 字段回传数据（见下面的“GAS 返回格式说明”）。
+        */
+      REDEEM_PAGE: "redeem.html",     // Redeem 页面文件名或绝对 URL
+      OFFSITE_URL: "https://hl-steel-industries-sdn-bhd.github.io/Off-Site-Work-Record/"
+    };
+    // base64 图片占位（你可直接把 data url 替换为员工照片 / Logo 的 base64）
+    const PLACEHOLDERS = {
+      LOGO: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIHJ4PSIxNSIgc3R5bGU9ImZpbGw6I0ZGQ0ZGRjtzdHJva2U6I0E4RDVFMztzdHJva2Utd2lkdGg6MjtvcGFjaXR5OjEiIC8+PHRleHQgeD0iNTAiIHk9IjU1IiBmb250LXNpemU9IjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBzdHlsZT0iZmlsbDojNTA1MDUwOyI+SEw8L3RleHQ+PC9zdmc+",
+      AVATAR: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIyMCIgc3R5bGU9ImZpbGw6I0Y3RUNCODtvcGFjaXR5OjEiIC8+PHRleHQgeD0iNjAiIHk9IjY2IiBmb250LXNpemU9IjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBzdHlsZT0iZmlsbDojNTA1MDUwOyI+UEg8L3RleHQ+PC9zdmc+"
+    };
+  </script>
+  <!-- ==========  可修改区 end  ========== -->
+
+  <!-- 顶部：LOGO / Avatar / name -->
+  <div class="card top">
+    <div class="logo"><img id="logoImg" alt="HL Logo" src=""></div>
+
+    <div class="user">
+      <div class="avatar"><img id="avatarImg" alt="profile picture" src=""></div>
+      <div class="meta">
+        <h1 id="nameText"></h1>
+        <p id="deptPosText"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 跑马灯 announcement 横跨屏幕 -->
+  <div class="card marquee"><p id="announceText">欢迎使用员工积分系统 — 最新公告会在这里滚动显示。若需更新请编辑 HTML 中的 announceText 内容。</p></div>
+
+  <!-- 两个统计区 Total / Remaining -->
+  <div class="card two-col" style="align-items:stretch">
+    <div class="stat">
+      <h3>Total Point</h3>
+      <p id="totalPoint">--</p>
+    </div>
+    <div class="stat">
+      <h3>Remaining Point</h3>
+      <p id="remainingPoint">--</p>
+    </div>
+  </div>
+
+  <!-- Buttons grid（8个按钮，成对排列） -->
+  <div class="card btn-grid">
+    <button class="btn" id="btnViewRanking">View Ranking</button>
+    <button class="btn" id="btnRedeem">Redeem Reward</button>
+    <button class="btn" id="btnOffsite">Off-site Work Record</button>
+    <button class="btn" id="btnSubmitContribution">Submit Contribution</button>
+    <button class="btn" id="btnWorkSchedule">Work Schedule</button>
+    <button class="btn" id="btnSubmitQC">Submit QC Report</button>
+    <button class="btn" id="btnBounty">Bounty Task</button>
+    <button class="btn secondary" id="btnEditProfile">Edit Profile</button>
+  </div>
+
+  <footer class="card small">档案由 GitHub Pages + Google Apps Script 驱动。请按需修改页面顶部的 PROFILE 变量。</footer>
+</div>
+
+<!-- ========== 与 GAS 交互：使用 form 提交到 GAS，并用 hidden iframe 接收 GAS 回传 postMessage ========== -->
+<!-- 注：绝对不要把 fetch() / XMLHttpRequest / AJAX 放在这里。此实现完全使用 <form> 与 <iframe> -->
+<form id="fetchForm" method="post" action="" target="hidden_iframe" style="display:none;">
+  <!-- 提交给 GAS 的字段（可在 GAS 端读取） -->
+  <input type="hidden" name="action" value="fetch_points">
+  <input type="hidden" name="name" id="form_name" value="">
+</form>
+
+<!-- 隐藏 iframe 用来承载 GAS 的响应页面（GAS 返回页面会执行 window.parent.postMessage(...)） -->
+<iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+
+<script>
+  /**************************************************************************
+   * 页面脚本：不使用 fetch/ajax；通过 form -> hidden iframe -> postMessage
+   * 要点：
+   * 1) 页面载入后，会将 PROFILE.NAME 填入 form，并提交到 PROFILE.GAS_WEBAPP_URL
+   * 2) GAS 的 doPost/doGet 应返回一个 HTML，且在该 HTML 里运行：
+   *      <script>
+   *        window.parent.postMessage({name:"Albert", total:10000, redeemSum:6000, remaining:4000}, '*');
+   *      </script>
+   *    (GAS 必须输出类似上面的 script，示例在下面“GAS 返回格式说明”)
+   * 3) 本页监听 message 事件，收到后更新页面显示
+   **************************************************************************/
+
+  // 将 PROFILE 与 PLACEHOLDERS 从上方 script 传给本作用域
+  const PROFILE_OBJ = (typeof PROFILE !== "undefined") ? PROFILE : {};
+  const PH = (typeof PLACEHOLDERS !== "undefined") ? PLACEHOLDERS : {};
+
+  // 填入页面静态资料
+  document.getElementById('logoImg').src = PH.LOGO;
+  document.getElementById('avatarImg').src = PH.AVATAR;
+  document.getElementById('nameText').textContent = PROFILE_OBJ.NAME || "Unnamed";
+  document.getElementById('deptPosText').textContent = (PROFILE_OBJ.DEPARTMENT? ("Department: " + PROFILE_OBJ.DEPARTMENT) : "") + (PROFILE_OBJ.POSITION? (" | " + PROFILE_OBJ.POSITION) : "");
+
+  // 填入 form action 与 name
+  const fetchForm = document.getElementById('fetchForm');
+  const formNameInput = document.getElementById('form_name');
+  if (PROFILE_OBJ.GAS_WEBAPP_URL && PROFILE_OBJ.GAS_WEBAPP_URL.indexOf("YOUR_GAS_DEPLOY_ID") === -1){
+    fetchForm.action = PROFILE_OBJ.GAS_WEBAPP_URL;
+  } else {
+    // 提醒用户替换 GAS URL
+    console.warn("请将 PROFILE.GAS_WEBAPP_URL 替换为你自己的 GAS Web App URL。现在页面不会自动请求数据。");
+  }
+  formNameInput.value = PROFILE_OBJ.NAME;
+
+  // 当接收到 GAS 的 postMessage 时，更新页面
+  window.addEventListener('message', (ev) => {
+    try {
+      const data = ev.data;
+      if (!data || typeof data !== 'object') return;
+      // 期望的字段： { name, total, redeemSum, remaining }
+      if (data.name && data.name === PROFILE_OBJ.NAME){
+        // update UI
+        document.getElementById('totalPoint').textContent = (typeof data.total !== "undefined") ? String(data.total) : "--";
+        document.getElementById('remainingPoint').textContent = (typeof data.remaining !== "undefined") ? String(data.remaining) : "--";
+      }
+    } catch(e){ console.error(e) }
+  });
+
+  // 在页面 load 后提交表单以请求数据（只有当已设置 GAS URL）
+  window.addEventListener('load', () => {
+    if (fetchForm.action && fetchForm.action.trim() !== ""){
+      // 提交（使用 POST）
+      fetchForm.submit();
+    }
+  });
+
+  /* 按钮行为（只做跳转或触发占位行为；你可以自行在每个员工页面里修改这些链接） */
+  document.getElementById('btnRedeem').addEventListener('click', ()=> {
+    // 带上姓名 query param，方便 redeem.html 预填
+    const url = PROFILE_OBJ.REDEEM_PAGE + "?name=" + encodeURIComponent(PROFILE_OBJ.NAME);
+    window.location.href = url;
+  });
+  document.getElementById('btnOffsite').addEventListener('click', ()=> {
+    window.open(PROFILE_OBJ.OFFSITE_URL, "_blank");
+  });
+  document.getElementById('btnViewRanking').addEventListener('click', ()=> {
+    alert("View Ranking 功能尚未实现 — 这里可以跳到排行页或调用 GAS 获取排行。");
+  });
+  document.getElementById('btnSubmitContribution').addEventListener('click', ()=> { alert("Submit Contribution: 请把表单放到 /contribution.html"); });
+  document.getElementById('btnWorkSchedule').addEventListener('click', ()=> { alert("Work Schedule: 请把表单放到 /schedule.html"); });
+  document.getElementById('btnSubmitQC').addEventListener('click', ()=> { alert("Submit QC Report: 请把表单放到 /qc.html"); });
+  document.getElementById('btnBounty').addEventListener('click', ()=> { alert("Bounty Task: 功能预留"); });
+  document.getElementById('btnEditProfile').addEventListener('click', ()=> { alert("Edit Profile: 你可以把本文件复制并编辑顶部的 PROFILE 变量。"); });
+
+</script>
+
+<!--
+  ========== GAS 返回格式说明（非常重要） ==========
+  你在 GAS (Google Apps Script) 的 doGet / doPost 中，应该根据 POST 的 name 字段查 Tab 'Remaining Point' (Tab 10) & 'Redeem Log' (Tab 11)
+  并计算 total, redeemSum, remaining，然后返回一个 HTML 页面，其内容必须运行 parent.postMessage 把数据送回 parent window。
+
+  GAS 伪代码示例（GAS 端）：
+  -------------------------------------------------------
+  function doPost(e){
+    var name = e.parameter.name || e.namedValues['name'][0];
+    // 读取 Spreadsheet -> Tab 10 (Remaining Point), Tab 11 (Redeem Log)，计算 total, redeemSum, remaining
+    var total = ...;
+    var redeemSum = ...;
+    var remaining = total - redeemSum;
+    // 返回 HTML（注意：必须输出一个 <script>，并在脚本内 postMessage 给 parent）
+    return ContentService.createTextOutput(
+      '<html><body>'
+      + '<script>'
+      + 'window.parent.postMessage(' + JSON.stringify({name:name, total: total, redeemSum: redeemSum, remaining: remaining}) + ', "*");'
+      + '</script>'
+      + '</body></html>'
+    ).setMimeType(ContentService.MimeType.HTML);
+  }
+  -------------------------------------------------------
+
+  说明：
+  - 这个返回不需要其它 UI，主要用 postMessage 将数据送回父页面。
+  - 使用 POST（form 提交）或 GET 均可；上面前端默认使用 POST。
+  - GAS 的 WebApp 部署权限需设置为：Anyone, even anonymous（或依你公司需求设定），以便静态 GitHub Pages 能直接提交表单。
+  - 如果你需要在 GAS 端做额外的安全或 token 校验，你可以把 token 当 hidden input 提交（在顶部 PROFILE 中加 token 字段）。
+-->
+
+</body>
+</html>
